@@ -22,7 +22,7 @@ import {
 import { getTargetScore, getLevelReward, getLevelTitle } from '@/lib/levels';
 import { useVisiblePolling } from '@/lib/useVisiblePolling';
 import { publishStanding, type Standing } from '@/lib/standings';
-import { Undo2, RotateCcw, Volume2, VolumeX, Calendar, Swords, Users, MessageCircle } from 'lucide-react';
+import { Undo2, RotateCcw, Volume2, VolumeX, Calendar, Swords, Users, MessageCircle, Sun, Moon } from 'lucide-react';
 import Link from 'next/link';
 
 interface HistoryItem {
@@ -67,6 +67,16 @@ function getTileStyle(value: number | null): CSSProperties {
   };
   const style = map[value] || { bg: '#3c3a32', color: '#ffffff' };
   return { backgroundColor: style.bg, color: style.color };
+}
+
+// Depth is earned: the further up the ladder a tile is, the higher it sits.
+// 0 = empty cell, 1 = starting tiles, 4 = 2048 and beyond.
+function tileTier(value: number | null): string {
+  if (!value) return '0';
+  if (value <= 4) return '1';
+  if (value <= 64) return '2';
+  if (value <= 1024) return '3';
+  return '4';
 }
 
 type TileIdGrid = (number | null)[][];
@@ -162,7 +172,11 @@ export default function GameBoard() {
   const [state, setState] = useState<GameState>(() => initializeGame('easy'));
   const [tileIds, setTileIds] = useState<TileIdGrid>([]);
   const [spawnedTileId, setSpawnedTileId] = useState<number | null>(null);
+  const [scoreDelta, setScoreDelta] = useState<{ key: number; value: number } | null>(null);
+  const [boardEntering, setBoardEntering] = useState(false);
+  const entryTimerRef = useRef<number | null>(null);
   const [animationsOn, setAnimationsOn] = useState(true);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [tileCellSize, setTileCellSize] = useState(0);
   const tileBoardRef = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -882,6 +896,46 @@ export default function GameBoard() {
     else saveScore(current.score, tile);
   };
 
+  // Board entry: tiles settle in a diagonal sweep instead of appearing all at
+  // once. Cleared quickly so it never delays the first move.
+  const beginBoardEntry = () => {
+    if (!animationsOn) return;
+    if (entryTimerRef.current) window.clearTimeout(entryTimerRef.current);
+    setBoardEntering(true);
+    entryTimerRef.current = window.setTimeout(() => setBoardEntering(false), 620);
+  };
+
+  useEffect(() => {
+    if (screen !== 'playing') return;
+    beginBoardEntry();
+    // Replays only when a run actually starts, not on every move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
+
+  // Each gain floats once, then clears itself; a newer gain cancels the older.
+  useEffect(() => {
+    if (!scoreDelta) return;
+    const key = scoreDelta.key;
+    const timer = window.setTimeout(() => {
+      setScoreDelta((current) => (current?.key === key ? null : current));
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [scoreDelta]);
+
+  // The saved theme is applied by an inline script in app/layout.tsx before
+  // first paint; this only syncs React's copy so the toggle shows the right icon.
+  useEffect(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark' || saved === 'light') setTheme(saved);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+
   const startGame = (mode: Mode) => {
     if (mode === 'duel' && inviteId && !user) { window.location.href = '/auth/login'; return; }
     if (mode === 'duel' && inviteId) {
@@ -1031,6 +1085,9 @@ export default function GameBoard() {
     }, 190);
     if (result.scoreGained > 0 && localStorage.getItem('hapticsOn') !== 'false' && navigator.vibrate) {
       navigator.vibrate(12);
+    }
+    if (result.scoreGained > 0) {
+      setScoreDelta({ key: Date.now(), value: result.scoreGained });
     }
     setCombo(result.scoreGained > 0 ? combo + 1 : 0);
     setNudge(dir);
@@ -1437,6 +1494,15 @@ export default function GameBoard() {
             ) : (
               <Link href="/auth/login" className="hover:underline underline-offset-4">Sign In</Link>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center gap-1 hover:underline underline-offset-4"
+            >
+              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </div>
         </div>
       </div>
@@ -1536,17 +1602,49 @@ export default function GameBoard() {
           <span>{cfg.emoji}</span>
           <span>{cfg.label}</span>
         </div>
-        <button onClick={toggleSound} className="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center text-[#4a3728] shadow-sm">
-          {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} className="opacity-50" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center text-[#4a3728] shadow-sm"
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <button onClick={toggleSound} className="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center text-[#4a3728] shadow-sm">
+            {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} className="opacity-50" />}
+          </button>
+        </div>
       </header>
 
       <main className="flex flex-col items-center px-4 pb-10">
-        {timed && (
-          <div className={`mb-3 text-2xl font-extrabold tabular-nums ${timeLeft <= 10 ? 'text-red-600 animate-pulse' : 'text-[#4a3728]'}`}>
-            {timeLeft}s
-          </div>
-        )}
+        {timed && (() => {
+          const limit = 60;
+          const frac = Math.max(0, Math.min(1, timeLeft / limit));
+          const R = 30;
+          const C = 2 * Math.PI * R;
+          const urgent = timeLeft <= 10;
+          return (
+            <div className="mb-3 ns-ring" data-urgent={urgent}>
+              <svg viewBox="0 0 74 74" aria-hidden="true">
+                <circle className="ns-ring-track" cx="37" cy="37" r={R} />
+                <circle
+                  className="ns-ring-arc"
+                  data-urgent={urgent}
+                  cx="37"
+                  cy="37"
+                  r={R}
+                  strokeDasharray={C}
+                  strokeDashoffset={C * (1 - frac)}
+                />
+              </svg>
+              <div className="text-center">
+                <div className="ns-ring-value">{timeLeft}</div>
+                <div className="ns-ring-caption">sec</div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Live PvP Match Score HUD */}
         {isPvp && (
@@ -1598,16 +1696,33 @@ export default function GameBoard() {
         )}
 
         <div className="w-full max-w-md flex justify-between items-center mb-5 gap-3">
-          <div className="bg-[#4a3728] text-white px-5 py-3 rounded-2xl text-center min-w-[108px] shadow-lg">
+          <div className="relative bg-[#4a3728] text-white px-5 py-3 rounded-2xl text-center min-w-[108px] shadow-lg">
             <div className="text-[10px] uppercase tracking-wider opacity-70">Score</div>
-            <div className="text-2xl font-extrabold tabular-nums">{state.score.toLocaleString()}</div>
+            <div
+              key={animationsOn ? state.score : 'score'}
+              className={`text-2xl font-extrabold tabular-nums ${animationsOn && state.score > 0 ? 'score-pop' : ''}`}
+            >
+              {state.score.toLocaleString()}
+            </div>
+            {scoreDelta && animationsOn && (
+              <span
+                key={scoreDelta.key}
+                aria-hidden="true"
+                className="score-delta pointer-events-none absolute -top-1 right-2 text-sm font-black text-amber-300"
+              >
+                +{scoreDelta.value.toLocaleString()}
+              </span>
+            )}
           </div>
           <div className="bg-white/80 text-[#4a3728] px-5 py-3 rounded-2xl text-center min-w-[108px] shadow">
             <div className="text-[10px] uppercase tracking-wider opacity-60">Best</div>
             <div className="text-2xl font-extrabold tabular-nums">{Math.max(bestScore, state.bestScore, state.score).toLocaleString()}</div>
           </div>
           {combo > 1 && (
-            <div className="bg-amber-400 text-[#3d2b1f] px-3.5 py-1.5 rounded-full font-bold text-sm shadow">
+            <div
+              key={animationsOn ? combo : 'combo'}
+              className={`bg-amber-400 text-[#3d2b1f] px-3.5 py-1.5 rounded-full font-bold text-sm shadow ${animationsOn ? 'combo-bump' : ''}`}
+            >
               Combo ×{combo}
             </div>
           )}
@@ -1705,12 +1820,19 @@ export default function GameBoard() {
                     type="button"
                     aria-label={`Tile ${value}`}
                     onClick={() => useToolOn(i)}
-                    style={getTileStyle(value)}
+                    data-tier={tileTier(value)}
+                    data-value={value ?? undefined}
                     className={`tile-face flex h-full w-full items-center justify-center rounded-md sm:rounded-lg font-bold ${text} ${
                       animationsOn && justMerged.has(i) ? 'tile-merge-pop' : ''
                     } ${animationsOn && spawnedTileId === tileId ? 'tile-spawn' : ''} ${
+                      animationsOn && boardEntering && value ? 'tile-enter' : ''
+                    } ${
                       swapFirst === i ? 'outline outline-2 outline-white' : ''
                     }`}
+                    style={{
+                      ...getTileStyle(value),
+                      animationDelay: animationsOn && boardEntering && value ? `${Math.min(360, (row + col) * 26)}ms` : undefined,
+                    }}
                   >
                     {value}
                   </button>
