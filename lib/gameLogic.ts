@@ -38,6 +38,37 @@ export function lagosDate(d = new Date()): string {
   return d.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
 }
 
+export function readStreak(): number {
+  try {
+    const raw = localStorage.getItem('ns_streak');
+    if (!raw) return 0;
+    const saved = JSON.parse(raw) as { date: string; count: number };
+    return saved.date === lagosDate() || saved.date === lagosDate(new Date(Date.now() - 86400000))
+      ? saved.count
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function touchStreak(): number {
+  const today = lagosDate();
+  const yesterday = lagosDate(new Date(Date.now() - 86400000));
+  let count = 1;
+  try {
+    const raw = localStorage.getItem('ns_streak');
+    if (raw) {
+      const saved = JSON.parse(raw) as { date: string; count: number };
+      if (saved.date === today) count = saved.count;
+      else if (saved.date === yesterday) count = saved.count + 1;
+    }
+  } catch {
+    count = 1;
+  }
+  localStorage.setItem('ns_streak', JSON.stringify({ date: today, count }));
+  return count;
+}
+
 export function hashString(input: string): number {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
