@@ -1,5 +1,6 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
+import AppNav from '@/components/AppNav'
 
 export const metadata: Metadata = {
   title: 'Number Slide',
@@ -30,7 +31,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <AppNav />
+      </body>
     </html>
   )
 }

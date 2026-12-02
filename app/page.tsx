@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Calendar, Swords, Users, MessageCircle, ChevronLeft, Crown } from 'lucide-react';
+import { Calendar, Swords, Users, ChevronLeft, Crown } from 'lucide-react';
 import { getTargetScore, getLevelTitle } from '@/lib/levels';
 import { lagosDate, readStreak, touchStreak } from '@/lib/gameLogic';
 
@@ -49,7 +49,6 @@ function HomeScreen() {
   const [challenge, setChallenge] = useState<{ score: number; from: string } | null>(null);
   const [inviteId, setInviteId] = useState<string | null>(null);
   const [playedToday, setPlayedToday] = useState(false);
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [animationsOn, setAnimationsOn] = useState(true);
 
@@ -128,12 +127,6 @@ function HomeScreen() {
       if (user) {
         await loadProfileLevel(user.id);
         await adoptAccountRun(user.id);
-        const { count } = await supabase
-          .from('messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('receiver_id', user.id)
-          .eq('read', false);
-        setUnreadChatCount(count || 0);
       }
       setLoading(false);
     };
@@ -200,24 +193,6 @@ function HomeScreen() {
   return (
     <div className="ns-stage ns-home min-h-screen">
       <div className="ns-home-panel w-full max-w-sm mx-auto px-4 pb-24">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/messages" aria-label={unreadChatCount > 0 ? `Chat, ${unreadChatCount} unread` : 'Chat'} className="relative inline-flex min-h-11 items-center gap-2 bg-[var(--card)]/80 text-[var(--fg)] text-sm font-semibold px-4 py-2 rounded-full shadow">
-            <MessageCircle size={16} />
-            Chat
-            {unreadChatCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--emerald)] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {unreadChatCount > 9 ? '9+' : unreadChatCount}
-              </span>
-            )}
-          </Link>
-          <Link href="/profile" className="relative bg-[var(--card)]/80 text-[var(--fg)] text-sm font-semibold px-4 py-2 rounded-full shadow">
-            <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--amber)] to-[var(--amber-dim)] flex items-center justify-center text-[var(--cocoa)] font-display font-bold text-sm">
-              {username.slice(0, 1).toUpperCase()}
-            </span>
-          </Link>
-        </div>
-
         {/* Player Header */}
         <div className="text-center mb-6">
           <p className="text-xs font-medium text-[var(--amber-dim)] uppercase tracking-wide">A little strategy. One more move.</p>

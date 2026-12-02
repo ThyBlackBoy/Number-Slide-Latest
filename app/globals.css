@@ -760,3 +760,127 @@ button:disabled { cursor: not-allowed; }
 .disabled\:opacity-60:disabled { opacity: 0.6; }
 .disabled\:opacity-50:disabled { opacity: 0.5; }
 .disabled\:opacity-40:disabled { opacity: 0.4; }
+/* ---------------------------------------------------------------------------
+   Persistent navigation: a floating icon rail on desktop, a tab bar on phones.
+   Same four destinations everywhere, so the app reads as one product.
+--------------------------------------------------------------------------- */
+.ns-nav {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 12px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(251, 227, 214, 0.92), rgba(251, 227, 214, 0));
+  pointer-events: none;
+}
+.ns-nav-inner {
+  pointer-events: auto;
+  margin: 0 auto;
+  max-width: 25rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: 22px;
+  background: rgba(255, 250, 244, 0.9);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 34px rgba(93, 64, 55, 0.18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.ns-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.ns-nav-icon {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.ns-nav-item:active .ns-nav-icon { transform: scale(0.94); }
+.ns-nav-item.is-active { color: var(--cocoa); }
+.ns-nav-item.is-active .ns-nav-icon {
+  background: var(--amber);
+  color: var(--cocoa);
+  box-shadow: 0 4px 12px rgba(212, 168, 67, 0.35);
+}
+.ns-nav-label { letter-spacing: 0.02em; }
+.ns-nav-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--emerald);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 250, 244, 0.95);
+}
+
+@media (min-width: 900px) {
+  .ns-nav {
+    left: 22px;
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    width: auto;
+    padding: 0;
+    background: none;
+  }
+  .ns-nav-inner {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 16px;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .ns-nav-item { flex: 0 0 auto; width: 76px; padding: 0; gap: 6px; }
+  .ns-nav-icon {
+    width: 46px;
+    height: 46px;
+    background: rgba(255, 250, 244, 0.82);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 18px rgba(93, 64, 55, 0.16);
+  }
+  .ns-nav-item.is-active .ns-nav-icon { background: var(--amber); }
+}
+
+[data-theme='dark'] .ns-nav {
+  background: linear-gradient(to top, rgba(16, 11, 8, 0.94), rgba(16, 11, 8, 0));
+}
+[data-theme='dark'] .ns-nav-inner {
+  background: rgba(28, 20, 15, 0.92);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+[data-theme='dark'] .ns-nav-icon {
+  background: rgba(40, 29, 22, 0.9);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+[data-theme='dark'] .ns-nav-badge { border-color: rgba(28, 20, 15, 0.95); }
